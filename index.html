@@ -3,526 +3,485 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Shadow Strike Arena</title>
+<title>Ring Kings 3D: Boxing & Ninja Fight</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; user-select: none; -webkit-user-select: none; }
-  body { background: #090910; color: #fff; overflow: hidden; touch-action: none; display: flex; flex-direction: column; height: 100vh; }
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; user-select: none; -webkit-user-select: none; }
+  body { overflow: hidden; background: #0e1420; color: #fff; touch-action: none; }
   #hud {
-    position: fixed; top: 10px; left: 12px; right: 12px; z-index: 10;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    position: fixed; top: 10px; left: 10px; right: 10px; z-index: 15;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
   }
-  .fighter-bar { flex: 1; }
-  .name-row { display: flex; justify-content: space-between; font-size: 13px; font-weight: bold; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 1px; }
-  .hp-bg { width: 100%; height: 14px; background: rgba(255,255,255,0.12); border-radius: 7px; overflow: hidden; border: 1px solid rgba(255,255,255,0.2); }
-  .hp-fill { height: 100%; transition: width 0.12s ease-out; }
-  #pHp { background: linear-gradient(90deg, #00f2ff, #0088ff); width: 100%; }
-  #eHp { background: linear-gradient(90deg, #ff2a6d, #ff7b00); width: 100%; float: right; }
-  #levelBadge {
-    padding: 5px 12px; background: #141428; border: 1px solid #00f2ff;
-    border-radius: 20px; font-weight: bold; font-size: 13px; color: #00f2ff; white-space: nowrap;
+  .portrait {
+    width: 48px; height: 48px; border-radius: 6px; border: 2px solid #ffd400;
+    background: #1b2838; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 11px; color: #fff; text-shadow: 0 1px 2px #000; flex-shrink: 0;
   }
-  canvas { display: block; width: 100%; height: 100%; }
-  #comboText {
-    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
-    font-size: 20px; font-weight: 900; color: #ffd700; text-shadow: 0 0 10px #ff7b00;
-    z-index: 10; pointer-events: none; opacity: 0; transition: opacity 0.2s;
+  .p-left { border-color: #2ecc71; background: linear-gradient(135deg, #1e5631, #0f2027); }
+  .p-right { border-color: #ecf0f1; background: linear-gradient(135deg, #4b5563, #111827); }
+  .bar-wrap { flex: 1; height: 22px; background: #111; border: 2px solid #d4af37; transform: skewX(-14deg); overflow: hidden; position: relative; }
+  .bar-fill { height: 100%; background: linear-gradient(180deg, #ffe600, #f59e0b); width: 100%; transition: width 0.12s ease-out; }
+  #eFill { float: right; }
+  .vs-star {
+    width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0;
+    background: radial-gradient(circle, #fff 0%, #ffe600 45%, rgba(255,200,0,0) 75%);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 13px; color: #000; text-shadow: 0 0 4px #fff;
   }
+  #lvlTag {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 15;
+    background: rgba(0,0,0,0.65); border: 1px solid #ffd400; padding: 3px 14px;
+    border-radius: 12px; font-size: 12px; font-weight: bold; color: #ffe600; letter-spacing: 1px;
+  }
+  #comboPop {
+    position: fixed; top: 96px; left: 50%; transform: translateX(-50%); z-index: 15;
+    font-size: 24px; font-weight: 900; color: #ffe600; text-shadow: 0 2px 10px #ff3d00;
+    opacity: 0; transition: opacity 0.2s; pointer-events: none;
+  }
+  /* Left D-Pad */
+  #dpad {
+    position: fixed; bottom: 18px; left: 18px; width: 126px; height: 126px; z-index: 20;
+    border-radius: 50%; background: rgba(255,255,255,0.16); border: 3px solid rgba(255,255,255,0.6);
+    display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr 1fr;
+    align-items: center; justify-items: center; backdrop-filter: blur(4px);
+  }
+  .dp-btn {
+    width: 38px; height: 38px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: #fff; font-weight: bold; cursor: pointer;
+  }
+  .dp-btn:active, .dp-btn.act { background: rgba(255,230,0,0.45); color: #000; }
+  /* Right 5 Action Buttons (like screenshot cluster) */
+  #actions {
+    position: fixed; bottom: 14px; right: 14px; z-index: 20;
+    width: 196px; height: 132px;
+  }
+  .abtn {
+    position: absolute; border-radius: 50%;
+    background: rgba(20, 26, 36, 0.72); border: 2px solid rgba(255,255,255,0.75);
+    color: #fff; font-weight: 800; font-size: 10px; text-align: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45); cursor: pointer; backdrop-filter: blur(3px);
+  }
+  .abtn span { font-size: 18px; line-height: 1.1; }
+  .abtn:active, .abtn.act { transform: scale(0.9); background: rgba(255, 212, 0, 0.8); color: #000; border-color: #fff; }
+  #btnPunch { width: 58px; height: 58px; bottom: 6px; left: 52px; border-color: #2ecc71; }
+  #btnKick  { width: 58px; height: 58px; bottom: 54px; left: 56px; }
+  #btnFly   { width: 54px; height: 54px; bottom: 68px; right: 10px; border-color: #ff9800; }
+  #btnUpper { width: 54px; height: 54px; bottom: 6px; right: 12px; }
+  #btnBlock { width: 50px; height: 50px; bottom: 26px; left: 0px; border-color: #38bdf8; }
+
   #overlay {
-    position: fixed; inset: 0; background: rgba(8, 8, 18, 0.88); z-index: 30;
+    position: fixed; inset: 0; background: rgba(10, 16, 28, 0.88); z-index: 40;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 14px; text-align: center; padding: 20px;
   }
-  #overlay h1 { font-size: 32px; color: #00f2ff; text-shadow: 0 0 16px #00f2ff; letter-spacing: 2px; }
-  #overlay p { font-size: 13px; color: #ccc; max-width: 460px; line-height: 1.5; }
-  .btn-main {
-    padding: 13px 38px; font-size: 18px; font-weight: bold; border: none; border-radius: 30px;
-    background: linear-gradient(45deg, #00f2ff, #ff2a6d); color: #fff; cursor: pointer;
-    box-shadow: 0 0 20px rgba(0,242,255,0.5);
+  #overlay h1 { font-size: 32px; color: #ffe600; text-shadow: 0 0 18px rgba(255,230,0,0.6); }
+  #overlay p { font-size: 13px; color: #d1d5db; max-width: 440px; line-height: 1.5; }
+  #playBtn {
+    padding: 13px 40px; font-size: 19px; font-weight: 900; border: none; border-radius: 30px;
+    background: linear-gradient(180deg, #ffe600, #f59e0b); color: #111; cursor: pointer;
+    box-shadow: 0 0 22px rgba(255,230,0,0.5);
   }
-  .btn-main:active { transform: scale(0.95); }
-  #controls {
-    position: fixed; bottom: 14px; left: 12px; right: 12px; z-index: 20;
-    display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
-  }
-  .pad-group { display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
-  .pad-row { display: flex; gap: 8px; justify-content: center; }
-  .cbtn {
-    width: 56px; height: 56px; border-radius: 50%;
-    background: rgba(20, 22, 40, 0.72); border: 2px solid rgba(0, 242, 255, 0.65);
-    color: #fff; font-size: 14px; font-weight: bold;
-    display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 0 10px rgba(0,242,255,0.2); cursor: pointer;
-  }
-  .cbtn.atk { border-color: rgba(255, 42, 109, 0.85); background: rgba(45, 15, 30, 0.78); }
-  .cbtn.blk { border-color: rgba(255, 215, 0, 0.85); background: rgba(45, 38, 12, 0.78); }
-  .cbtn:active, .cbtn.active { transform: scale(0.9); filter: brightness(1.4); }
 </style>
 </head>
 <body>
 
 <div id="hud">
-  <div class="fighter-bar">
-    <div class="name-row"><span>YOU</span><span id="pHpTxt">100</span></div>
-    <div class="hp-bg"><div class="hp-fill" id="pHp"></div></div>
-  </div>
-  <div id="levelBadge">LVL 1</div>
-  <div class="fighter-bar">
-    <div class="name-row"><span id="eHpTxt">100</span><span id="eName">SHADOW 1</span></div>
-    <div class="hp-bg"><div class="hp-fill" id="eHp"></div></div>
-  </div>
+  <div class="portrait p-left">YOU<br>🥊</div>
+  <div class="bar-wrap"><div class="bar-fill" id="pFill"></div></div>
+  <div class="vs-star">VS</div>
+  <div class="bar-wrap"><div class="bar-fill" id="eFill"></div></div>
+  <div class="portrait p-right" id="ePort">RIVAL<br>1</div>
+</div>
+<div id="lvlTag">LEVEL 1</div>
+<div id="comboPop"></div>
+
+<div id="dpad">
+  <div></div><div class="dp-btn" data-k="up">▲</div><div></div>
+  <div class="dp-btn" data-k="left">◀</div><div></div><div class="dp-btn" data-k="right">▶</div>
+  <div></div><div class="dp-btn" data-k="down">▼</div><div></div>
 </div>
 
-<div id="comboText">FLYING KICK!</div>
-
-<canvas id="game"></canvas>
+<div id="actions">
+  <div class="abtn" id="btnBlock" data-k="block"><span>🛡️</span>BLK</div>
+  <div class="abtn" id="btnPunch" data-k="punch"><span>🥊</span>PUNCH</div>
+  <div class="abtn" id="btnKick"  data-k="kick"><span>🦵</span>KICK</div>
+  <div class="abtn" id="btnFly"   data-k="fly"><span>🦅</span>FLY</div>
+  <div class="abtn" id="btnUpper" data-k="upper"><span>💥</span>UPPER</div>
+</div>
 
 <div id="overlay">
-  <h1 id="ovTitle">SHADOW STRIKE</h1>
-  <p id="ovSub">
-    <b>Combos:</b><br>
-    UP + KICK = Flying Kick | DOWN + PUNCH = Uppercut<br>
-    DOWN + KICK = Low Slide Kick | HOLD BLK = Guard<br>
-    <b>PC Keys:</b> A/D Move, W Jump, S Crouch, J Punch, K Kick, L Guard
-  </p>
-  <button class="btn-main" id="playBtn">PLAY</button>
+  <h1 id="ovTitle">RING KINGS 3D</h1>
+  <p id="ovText">Boxing + Ninja Fight Arena! D-Pad se move/jump/crouch karo, right buttons se <b>Punch, Kick, Flying Kick, Uppercut</b> aur <b>Block</b> lagao.<br><br>PC: A/D Move | W Jump | S Crouch | J Punch | K Kick | U Uppercut | I Fly Kick | L Block</p>
+  <button id="playBtn">FIGHT!</button>
 </div>
 
-<div id="controls">
-  <!-- Left: Movement (Up, Down, Left, Right) -->
-  <div class="pad-group">
-    <div class="pad-row">
-      <div class="cbtn" data-key="up">▲</div>
-    </div>
-    <div class="pad-row">
-      <div class="cbtn" data-key="left">◀</div>
-      <div class="cbtn" data-key="down">▼</div>
-      <div class="cbtn" data-key="right">▶</div>
-    </div>
-  </div>
-  <!-- Right: Actions (Punch, Kick, Block) -->
-  <div class="pad-group">
-    <div class="pad-row">
-      <div class="cbtn atk" data-key="punch">PUNCH</div>
-      <div class="cbtn atk" data-key="kick">KICK</div>
-    </div>
-    <div class="pad-row">
-      <div class="cbtn blk" data-key="block" style="width: 120px; border-radius: 28px;">GUARD</div>
-    </div>
-  </div>
-</div>
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-let W, H, GROUND_Y;
-
-function resize() {
-  W = canvas.width = window.innerWidth;
-  H = canvas.height = window.innerHeight;
-  GROUND_Y = H - (H < 600 ? 130 : 155);
-}
-window.addEventListener('resize', resize);
-resize();
-
-const keys = { left: false, right: false, up: false, down: false, punch: false, kick: false, block: false };
-let running = false, level = 1, hitStop = 0, shake = 0;
-let particles = [], comboTimer = 0;
-
-function showCombo(text, color = '#ffd700') {
-  const el = document.getElementById('comboText');
-  el.textContent = text;
-  el.style.color = color;
-  el.style.opacity = '1';
-  comboTimer = 55;
+// Simple Web Audio hit sound
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playHitSound(heavy = false) {
+  try {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = heavy ? 'sawtooth' : 'triangle';
+    osc.frequency.setValueAtTime(heavy ? 160 : 220, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + (heavy ? 0.16 : 0.09));
+    gain.gain.setValueAtTime(heavy ? 0.35 : 0.22, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + (heavy ? 0.18 : 0.1));
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+  } catch (e) {}
 }
 
-function createFighter(x, color, isPlayer) {
+let scene, camera, renderer, pObj, eObj;
+const input = { left: false, right: false, up: false, down: false, block: false };
+let running = false, level = 1, shake = 0, comboTimer = 0;
+
+function showPop(txt) {
+  const el = document.getElementById('comboPop');
+  el.textContent = txt; el.style.opacity = '1'; comboTimer = 45;
+}
+
+// Create 3D Muscular Fighter
+function buildFighter(shortsColor, gloveColor, skinColor) {
+  const root = new THREE.Group();
+  const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.45 });
+  const shortsMat = new THREE.MeshStandardMaterial({ color: shortsColor, roughness: 0.4 });
+  const gloveMat = new THREE.MeshStandardMaterial({ color: gloveColor, roughness: 0.25, metalness: 0.2 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x161212 });
+  const bootMat = new THREE.MeshStandardMaterial({ color: 0x4b5563 });
+
+  const body = new THREE.Group();
+  root.add(body);
+
+  // Pelvis / Shorts
+  const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.55, 0.58), shortsMat);
+  pelvis.position.y = 1.65; body.add(pelvis);
+
+  // Torso (broad chest)
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.15, 0.62), skinMat);
+  torso.position.y = 2.45; body.add(torso);
+
+  // Head
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 16), skinMat);
+  head.position.y = 3.4; body.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.37, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+  hair.position.set(0, 3.45, -0.02); body.add(hair);
+
+  // Arms
+  function makeArm(side) {
+    const pivot = new THREE.Group();
+    pivot.position.set(0, 2.85, side * 0.55);
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.75, 10), skinMat);
+    upper.position.y = -0.35; pivot.add(upper);
+    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), gloveMat);
+    glove.position.set(0.32, -0.55, 0); pivot.add(glove);
+    body.add(pivot);
+    return pivot;
+  }
+  const lArm = makeArm(-1);
+  const rArm = makeArm(1);
+
+  // Legs
+  function makeLeg(side) {
+    const pivot = new THREE.Group();
+    pivot.position.set(0, 1.5, side * 0.28);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.85, 10), shortsMat);
+    thigh.position.y = -0.4; pivot.add(thigh);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.75, 10), skinMat);
+    shin.position.y = -1.05; pivot.add(shin);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 0.26), bootMat);
+    boot.position.set(0.12, -1.42, 0); pivot.add(boot);
+    body.add(pivot);
+    return pivot;
+  }
+  const lLeg = makeLeg(-1);
+  const rLeg = makeLeg(1);
+
   return {
-    x, y: GROUND_Y, vx: 0, vy: 0, w: 38, h: 112,
-    hp: 100, maxHp: 100, facing: isPlayer ? 1 : -1,
-    color, isPlayer,
-    grounded: true, crouching: false, blocking: false,
-    action: null, actionTimer: 0, actionDur: 0, hitDone: false,
-    stun: 0, cooldown: 0
+    root, body, lArm, rArm, lLeg, rLeg,
+    x: 0, y: 0, vx: 0, vy: 0, facing: 1,
+    hp: 100, maxHp: 100,
+    grounded: true, action: null, timer: 0, dur: 0, hitDone: false, stun: 0, cd: 0
   };
 }
 
-let player = createFighter(200, '#00f2ff', true);
-let enemy = createFighter(600, '#ff2a6d', false);
+function init3D() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x131d2e);
+  scene.fog = new THREE.Fog(0x131d2e, 14, 38);
 
-function resetRound(nextLvl = false) {
+  camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 3.6, 9.8);
+  camera.lookAt(0, 2.1, 0);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  document.body.appendChild(renderer.domElement);
+
+  // Arena Lights
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x223355, 1.0));
+  const key = new THREE.DirectionalLight(0xfff5e0, 1.1);
+  key.position.set(4, 12, 8); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x38bdf8, 0.7);
+  rim.position.set(-6, 6, -6); scene.add(rim);
+
+  // Blue Boxing Ring Mat
+  const mat = new THREE.Mesh(
+    new THREE.BoxGeometry(16, 0.8, 11),
+    new THREE.MeshStandardMaterial({ color: 0x3b82b6, roughness: 0.7 })
+  );
+  mat.position.y = -0.4; scene.add(mat);
+
+  // Corner Posts & Ropes
+  const postMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 0.4, roughness: 0.3 });
+  const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db });
+  [[-7.5, -5], [7.5, -5], [-7.5, 5], [7.5, 5]].forEach(([x, z]) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 3.2, 12), postMat);
+    post.position.set(x, 1.6, z); scene.add(post);
+  });
+  [1.0, 1.8, 2.6].forEach(y => {
+    const backRope = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 15, 8), ropeMat);
+    backRope.rotation.z = Math.PI / 2; backRope.position.set(0, y, -5); scene.add(backRope);
+    [-7.5, 7.5].forEach(x => {
+      const sideRope = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 10, 8), ropeMat);
+      sideRope.rotation.x = Math.PI / 2; sideRope.position.set(x, y, 0); scene.add(sideRope);
+    });
+  });
+
+  // Ring Banner & Blurred Crowd dots
+  const banner = new THREE.Mesh(
+    new THREE.PlaneGeometry(16, 2.2),
+    new THREE.MeshBasicMaterial({ color: 0x1e293b })
+  );
+  banner.position.set(0, 1.2, -7.2); scene.add(banner);
+  for (let i = 0; i < 65; i++) {
+    const cColor = [0xfef08a, 0x93c5fd, 0xfca5a5, 0xe5e7eb, 0x86efac][i % 5];
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 6), new THREE.MeshBasicMaterial({ color: cColor }));
+    head.position.set((Math.random() - 0.5) * 26, 2.6 + Math.random() * 2.2, -8 - Math.random() * 3);
+    scene.add(head);
+  }
+
+  // Build Fighters (Player: Green shorts/gloves, Enemy: White shorts/gloves)
+  pObj = buildFighter(0x22c55e, 0x16a34a, 0xc68642);
+  eObj = buildFighter(0xf3f4f6, 0xe5e7eb, 0xe0ac69);
+  scene.add(pObj.root, eObj.root);
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+}
+
+function resetFight(nextLvl = false) {
   if (nextLvl) level++;
-  const enemyHp = 100 + (level - 1) * 20;
-  player = createFighter(Math.max(80, W * 0.25), '#00f2ff', true);
-  enemy = createFighter(Math.min(W - 80, W * 0.75), '#ff2a6d', false);
-  enemy.maxHp = enemyHp;
-  enemy.hp = enemyHp;
-  particles = [];
-  document.getElementById('levelBadge').textContent = `LVL ${level}`;
-  document.getElementById('eName').textContent = `SHADOW ${level}`;
+  pObj.x = -2.4; pObj.y = 0; pObj.vx = 0; pObj.vy = 0; pObj.hp = 100; pObj.maxHp = 100; pObj.action = null; pObj.stun = 0;
+  eObj.x = 2.4;  eObj.y = 0; eObj.vx = 0; eObj.vy = 0; eObj.maxHp = 100 + (level - 1) * 25; eObj.hp = eObj.maxHp; eObj.action = null; eObj.stun = 0;
+  document.getElementById('lvlTag').textContent = `LEVEL ${level}`;
+  document.getElementById('ePort').innerHTML = `RIVAL<br>${level}`;
   updateHUD();
 }
 
 function updateHUD() {
-  const pPct = Math.max(0, (player.hp / player.maxHp) * 100);
-  const ePct = Math.max(0, (enemy.hp / enemy.maxHp) * 100);
-  document.getElementById('pHp').style.width = pPct + '%';
-  document.getElementById('eHp').style.width = ePct + '%';
-  document.getElementById('pHpTxt').textContent = Math.max(0, Math.round(player.hp));
-  document.getElementById('eHpTxt').textContent = Math.max(0, Math.round(enemy.hp));
+  document.getElementById('pFill').style.width = Math.max(0, (pObj.hp / pObj.maxHp) * 100) + '%';
+  document.getElementById('eFill').style.width = Math.max(0, (eObj.hp / eObj.maxHp) * 100) + '%';
 }
 
-function spawnHit(x, y, color, count = 14) {
-  for (let i = 0; i < count; i++) {
-    particles.push({
-      x, y,
-      vx: (Math.random() - 0.5) * 10,
-      vy: (Math.random() - 0.5) * 10 - 2,
-      life: 18 + Math.random() * 14,
-      color,
-      size: 2 + Math.random() * 4
-    });
-  }
+function doMove(f, type, isPlayer) {
+  if (f.action || f.stun > 0 || f.cd > 0) return;
+  f.action = type; f.hitDone = false;
+  if (type === 'punch') { f.dur = 16; f.cd = 18; }
+  else if (type === 'kick') { f.dur = 22; f.cd = 24; }
+  else if (type === 'upper') { f.dur = 24; f.cd = 28; if (f.grounded) { f.vy = 0.25; f.grounded = false; } if (isPlayer) showPop('UPPERCUT!'); }
+  else if (type === 'fly') { f.dur = 26; f.cd = 28; f.vx = f.facing * 0.22; if (f.grounded) { f.vy = 0.28; f.grounded = false; } if (isPlayer) showPop('FLYING KICK!'); }
+  f.timer = f.dur;
 }
 
-function triggerMove(f, type) {
-  if (f.action || f.stun > 0 || f.cooldown > 0) return;
-  f.action = type;
-  f.hitDone = false;
-  if (type === 'punch') { f.actionDur = 16; f.cooldown = 18; }
-  else if (type === 'kick') { f.actionDur = 22; f.cooldown = 24; }
-  else if (type === 'uppercut') {
-    f.actionDur = 24; f.cooldown = 28;
-    if (f.grounded) { f.vy = -12; f.grounded = false; }
-    if (f.isPlayer) showCombo('UPPERCUT!');
-  } else if (type === 'flykick') {
-    f.actionDur = 26; f.cooldown = 26;
-    f.vx = f.facing * 8.5;
-    if (f.isPlayer) showCombo('FLYING KICK!');
-  } else if (type === 'lowkick') {
-    f.actionDur = 22; f.cooldown = 24;
-    f.vx = f.facing * 6;
-    if (f.isPlayer) showCombo('SLIDE KICK!');
-  }
-  f.actionTimer = f.actionDur;
-}
-
-function handleAttackHit(atk, def) {
+function checkHit(atk, def, atkIsPlayer) {
   if (!atk.action || atk.hitDone) return;
-  const activeStart = atk.actionDur * 0.72;
-  const activeEnd = atk.actionDur * 0.25;
-  if (atk.actionTimer > activeStart || atk.actionTimer < activeEnd) return;
-
-  let reach = 64, dmg = 8, hitY = atk.y - 75, knock = 5;
-  if (atk.action === 'kick') { reach = 80; dmg = 11; hitY = atk.y - 60; knock = 7; }
-  if (atk.action === 'uppercut') { reach = 60; dmg = 15; hitY = atk.y - 95; knock = 8; }
-  if (atk.action === 'flykick') { reach = 86; dmg = 18; hitY = atk.y - 52; knock = 11; }
-  if (atk.action === 'lowkick') { reach = 84; dmg = 13; hitY = atk.y - 24; knock = 8; }
-
-  const distX = (def.x - atk.x) * atk.facing;
-  const distY = Math.abs(hitY - (def.y - (def.crouching ? 35 : 60)));
-
-  if (distX > -10 && distX < reach && distY < 62) {
+  if (atk.timer > atk.dur * 0.7 || atk.timer < atk.dur * 0.28) return;
+  const dist = (def.x - atk.x) * atk.facing;
+  const reach = atk.action === 'fly' ? 2.8 : (atk.action === 'kick' ? 2.45 : 2.1);
+  if (dist > 0 && dist < reach && Math.abs(def.y - atk.y) < 1.8) {
     atk.hitDone = true;
-    const isBlocked = def.blocking && !def.action && atk.action !== 'lowkick';
-    const finalDmg = isBlocked ? Math.max(2, Math.round(dmg * 0.2)) : dmg;
-    def.hp -= finalDmg;
-    def.vx = atk.facing * (isBlocked ? knock * 0.4 : knock);
-    if (atk.action === 'uppercut' && !isBlocked) { def.vy = -10; def.grounded = false; }
+    const isBlocked = (atkIsPlayer ? false : input.block) || (def === eObj && eObj.blocking);
+    let dmg = atk.action === 'punch' ? 8 : atk.action === 'kick' ? 11 : atk.action === 'upper' ? 14 : 17;
+    if (isBlocked) dmg = Math.max(2, Math.round(dmg * 0.22));
+    def.hp -= dmg;
+    def.vx = atk.facing * (isBlocked ? 0.08 : 0.16);
     def.stun = isBlocked ? 6 : 12;
-    hitStop = isBlocked ? 2 : 4;
-    shake = isBlocked ? 3 : 8;
-    spawnHit(def.x, hitY, isBlocked ? '#ffd700' : atk.color, isBlocked ? 8 : 16);
-    if (isBlocked && def.isPlayer) showCombo('BLOCKED!', '#00f2ff');
+    shake = isBlocked ? 0.06 : 0.18;
+    playHitSound(dmg >= 12);
     updateHUD();
 
     if (def.hp <= 0) {
       running = false;
       setTimeout(() => {
-        if (def.isPlayer) {
+        if (def === pObj) {
           document.getElementById('ovTitle').textContent = 'KNOCKED OUT!';
-          document.getElementById('ovSub').innerHTML = `Reached Level <b>${level}</b>. Ready for a rematch?`;
+          document.getElementById('ovText').textContent = `Aap Level ${level} tak pahunche. Rematch ke liye ready?`;
           document.getElementById('playBtn').textContent = 'RETRY LEVEL ' + level;
           document.getElementById('playBtn').dataset.mode = 'retry';
         } else {
-          document.getElementById('ovTitle').textContent = `LEVEL ${level} CLEARED!`;
-          document.getElementById('ovSub').innerHTML = `Next opponent (<b>SHADOW ${level + 1}</b>) is faster and tougher!`;
+          document.getElementById('ovTitle').textContent = `LEVEL ${level} WON!`;
+          document.getElementById('ovText').textContent = `Next opponent (RIVAL ${level + 1}) aur fast aur tough hoga!`;
           document.getElementById('playBtn').textContent = 'NEXT LEVEL';
           document.getElementById('playBtn').dataset.mode = 'next';
         }
         document.getElementById('overlay').style.display = 'flex';
-      }, 350);
+      }, 450);
     }
   }
 }
 
-function updatePlayer() {
-  if (player.stun > 0) return;
-  player.facing = enemy.x >= player.x ? 1 : -1;
-  player.blocking = keys.block && player.grounded && !player.action;
-  player.crouching = keys.down && player.grounded && !player.action && !player.blocking;
+function animatePose(f, t, isCrouch, isBlock) {
+  f.root.position.set(f.x, f.y, 0);
+  f.root.rotation.y = f.facing === 1 ? 0 : Math.PI;
+  f.body.position.y = isCrouch ? -0.45 : Math.sin(t * 0.008) * 0.05;
+  f.body.rotation.z = f.stun > 0 ? -0.25 : 0;
 
-  if (!player.action && !player.blocking && !player.crouching) {
-    if (keys.left) player.vx = -5.2;
-    else if (keys.right) player.vx = 5.2;
-  }
+  // Reset limbs
+  f.lArm.rotation.set(0, 0, 0.85);
+  f.rArm.rotation.set(0, 0, 1.1);
+  f.lLeg.rotation.set(0, 0, -0.2);
+  f.rLeg.rotation.set(0, 0, 0.2);
 
-  if (keys.up && player.grounded && !player.action) {
-    player.vy = -14.5;
-    player.grounded = false;
-  }
-
-  if (keys.punch) {
-    if (keys.down) triggerMove(player, 'uppercut');
-    else triggerMove(player, 'punch');
-    keys.punch = false;
-  }
-  if (keys.kick) {
-    if (!player.grounded) triggerMove(player, 'flykick');
-    else if (keys.down) triggerMove(player, 'lowkick');
-    else triggerMove(player, 'kick');
-    keys.kick = false;
-  }
-}
-
-let aiThink = 0, aiMove = 0;
-function updateEnemy() {
-  if (enemy.stun > 0) return;
-  enemy.facing = player.x >= enemy.x ? 1 : -1;
-  const dist = Math.abs(player.x - enemy.x);
-  const speed = 2.4 + Math.min(3.0, (level - 1) * 0.4);
-  const aggr = Math.min(0.88, 0.32 + (level - 1) * 0.08);
-
-  aiThink--;
-  if (aiThink <= 0) {
-    aiThink = Math.max(10, 32 - level * 3);
-    enemy.blocking = false;
-    enemy.crouching = false;
-    if (dist > 82) {
-      aiMove = enemy.facing;
-      if (Math.random() < 0.12 + level * 0.03 && enemy.grounded && dist < 190) {
-        enemy.vy = -13; enemy.grounded = false;
-        setTimeout(() => { if (running && !enemy.grounded) triggerMove(enemy, 'flykick'); }, 180);
-      }
-    } else {
-      aiMove = Math.random() < 0.35 ? -enemy.facing : 0;
-      if (player.action && Math.random() < Math.min(0.65, 0.18 + level * 0.07)) {
-        enemy.blocking = true;
-      } else if (Math.random() < aggr) {
-        const r = Math.random();
-        if (r < 0.35) triggerMove(enemy, 'punch');
-        else if (r < 0.7) triggerMove(enemy, 'kick');
-        else if (r < 0.85) triggerMove(enemy, 'lowkick');
-        else triggerMove(enemy, 'uppercut');
-      }
-    }
-  }
-  if (!enemy.action && !enemy.blocking) enemy.vx = aiMove * speed;
-}
-
-function applyPhysics(f) {
-  if (f.stun > 0) f.stun--;
-  if (f.cooldown > 0) f.cooldown--;
-  if (f.action) {
-    f.actionTimer--;
-    if (f.actionTimer <= 0) f.action = null;
-  }
-
-  f.x += f.vx;
-  f.vx *= f.grounded ? 0.78 : 0.96;
-  f.vy += 0.68;
-  f.y += f.vy;
-
-  if (f.y >= GROUND_Y) {
-    f.y = GROUND_Y;
-    f.vy = 0;
-    f.grounded = true;
-  }
-  f.x = Math.max(36, Math.min(W - 36, f.x));
-}
-
-function drawFighter(f) {
-  ctx.save();
-  ctx.translate(f.x, f.y);
-  ctx.scale(f.facing, 1);
-
-  const crouch = f.crouching || f.action === 'lowkick';
-  const bodyColor = f.stun > 0 ? '#ffffff' : f.color;
-  ctx.strokeStyle = bodyColor;
-  ctx.fillStyle = bodyColor;
-  ctx.lineWidth = 8;
-  ctx.lineCap = 'round';
-  ctx.shadowColor = bodyColor;
-  ctx.shadowBlur = f.blocking ? 22 : 12;
-
-  const hipY = crouch ? -28 : -46;
-  const shoulderY = crouch ? -58 : -86;
-  const headY = crouch ? -76 : -106;
-
-  // Head
-  ctx.beginPath();
-  ctx.arc(0, headY, 13, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Torso
-  ctx.beginPath();
-  ctx.moveTo(0, headY + 10);
-  ctx.lineTo(0, hipY);
-  ctx.stroke();
-
-  // Legs
-  let lLegX = -14, lLegY = 0, rLegX = 14, rLegY = 0;
-  if (f.action === 'kick') { rLegX = 52; rLegY = -44; }
-  else if (f.action === 'flykick') { lLegX = -20; lLegY = -20; rLegX = 56; rLegY = -28; }
-  else if (f.action === 'lowkick') { lLegX = -24; lLegY = -2; rLegX = 58; rLegY = -8; }
-  else if (!f.grounded) { lLegX = -10; lLegY = -12; rLegX = 12; rLegY = -20; }
-  else if (Math.abs(f.vx) > 0.6) {
-    const s = Math.sin(Date.now() * 0.02) * 14;
-    lLegX = -10 + s; rLegX = 10 - s;
-  }
-
-  ctx.beginPath();
-  ctx.moveTo(0, hipY); ctx.lineTo(lLegX, lLegY);
-  ctx.moveTo(0, hipY); ctx.lineTo(rLegX, rLegY);
-  ctx.stroke();
-
-  // Arms
-  let armX = 24, armY = shoulderY + 12;
-  if (f.action === 'punch') { armX = 52; armY = shoulderY + 4; }
-  else if (f.action === 'uppercut') { armX = 32; armY = shoulderY - 38; }
-  else if (f.blocking) { armX = 18; armY = shoulderY - 12; }
-
-  ctx.beginPath();
-  ctx.moveTo(0, shoulderY); ctx.lineTo(-14, shoulderY + 20);
-  ctx.moveTo(0, shoulderY); ctx.lineTo(armX, armY);
-  ctx.stroke();
-
-  if (f.blocking) {
-    ctx.strokeStyle = '#ffd700';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(20, shoulderY + 2, 34, -1.1, 1.1);
-    ctx.stroke();
-  }
-
-  ctx.restore();
-}
-
-function drawArena() {
-  // Background glow
-  const grad = ctx.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, '#090914');
-  grad.addColorStop(0.7, '#14142b');
-  grad.addColorStop(1, '#05050b');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
-
-  // Floor
-  ctx.fillStyle = '#0d0e1a';
-  ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
-  ctx.strokeStyle = '#00f2ff';
-  ctx.lineWidth = 3;
-  ctx.shadowColor = '#00f2ff';
-  ctx.shadowBlur = 14;
-  ctx.beginPath();
-  ctx.moveTo(0, GROUND_Y);
-  ctx.lineTo(W, GROUND_Y);
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-
-  // Grid lines
-  ctx.strokeStyle = 'rgba(0, 242, 255, 0.12)';
-  ctx.lineWidth = 1;
-  for (let i = 0; i < W; i += 60) {
-    ctx.beginPath();
-    ctx.moveTo(i, GROUND_Y);
-    ctx.lineTo(i + (i - W / 2) * 0.5, H);
-    ctx.stroke();
+  if (isBlock) {
+    f.lArm.rotation.z = 1.6; f.rArm.rotation.z = 1.6;
+  } else if (f.action === 'punch') {
+    f.rArm.rotation.z = 1.55; f.body.rotation.z = -0.15;
+  } else if (f.action === 'upper') {
+    f.rArm.rotation.z = 2.55; f.body.rotation.z = 0.1;
+  } else if (f.action === 'kick') {
+    f.rLeg.rotation.z = 1.45; f.body.rotation.z = 0.22;
+  } else if (f.action === 'fly') {
+    f.rLeg.rotation.z = 1.5; f.lLeg.rotation.z = -0.8; f.body.rotation.z = 0.45;
+  } else if (Math.abs(f.vx) > 0.03) {
+    const s = Math.sin(t * 0.02) * 0.4;
+    f.lLeg.rotation.z = s; f.rLeg.rotation.z = -s;
   }
 }
 
-function loop() {
+let aiCd = 0, aiDir = 0;
+function loop(t) {
   requestAnimationFrame(loop);
-
-  if (comboTimer > 0) {
-    comboTimer--;
-    if (comboTimer <= 0) document.getElementById('comboText').style.opacity = '0';
-  }
-
-  if (hitStop > 0) { hitStop--; return; }
-
-  ctx.save();
-  if (shake > 0) {
-    ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-    shake *= 0.8;
-  }
-
-  drawArena();
+  if (comboTimer > 0) { comboTimer--; if (comboTimer <= 0) document.getElementById('comboPop').style.opacity = '0'; }
 
   if (running) {
-    updatePlayer();
-    updateEnemy();
-    applyPhysics(player);
-    applyPhysics(enemy);
-    handleAttackHit(player, enemy);
-    handleAttackHit(enemy, player);
+    // Player
+    pObj.facing = eObj.x >= pObj.x ? 1 : -1;
+    if (pObj.stun <= 0 && !pObj.action && !input.block) {
+      if (input.left) pObj.vx = -0.11;
+      else if (input.right) pObj.vx = 0.11;
+      if (input.up && pObj.grounded) { pObj.vy = 0.27; pObj.grounded = false; }
+    }
+
+    // Enemy AI (scales with level)
+    eObj.facing = pObj.x >= eObj.x ? 1 : -1;
+    const dist = Math.abs(pObj.x - eObj.x);
+    aiCd--;
+    if (aiCd <= 0 && eObj.stun <= 0) {
+      aiCd = Math.max(14, 38 - level * 4);
+      eObj.blocking = false;
+      if (dist > 2.2) aiDir = eObj.facing;
+      else {
+        aiDir = 0;
+        const r = Math.random();
+        if (pObj.action && r < Math.min(0.55, 0.18 + level * 0.06)) eObj.blocking = true;
+        else if (r < 0.4) doMove(eObj, 'punch', false);
+        else if (r < 0.7) doMove(eObj, 'kick', false);
+        else if (r < 0.85) doMove(eObj, 'upper', false);
+        else doMove(eObj, 'fly', false);
+      }
+    }
+    if (eObj.stun <= 0 && !eObj.action && !eObj.blocking) eObj.vx = aiDir * (0.065 + level * 0.01);
+
+    // Physics
+    [pObj, eObj].forEach(f => {
+      if (f.stun > 0) f.stun--;
+      if (f.cd > 0) f.cd--;
+      if (f.action) { f.timer--; if (f.timer <= 0) f.action = null; }
+      f.x = Math.max(-6.2, Math.min(6.2, f.x + f.vx));
+      f.vx *= f.grounded ? 0.78 : 0.94;
+      f.y += f.vy; f.vy -= 0.016;
+      if (f.y <= 0) { f.y = 0; f.vy = 0; f.grounded = true; }
+    });
+
+    checkHit(pObj, eObj, true);
+    checkHit(eObj, pObj, false);
   }
 
-  drawFighter(enemy);
-  drawFighter(player);
+  animatePose(pObj, t, input.down, input.block);
+  animatePose(eObj, t, false, eObj.blocking);
 
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-    p.x += p.vx; p.y += p.vy; p.vy += 0.3; p.life--;
-    ctx.fillStyle = p.color;
-    ctx.fillRect(p.x, p.y, p.size, p.size);
-    if (p.life <= 0) particles.splice(i, 1);
-  }
+  // Camera follows midpoint smoothly + shake
+  const midX = (pObj.x + eObj.x) * 0.5;
+  camera.position.x += (midX - camera.position.x) * 0.08 + (Math.random() - 0.5) * shake;
+  camera.position.y = 3.5 + (Math.random() - 0.5) * shake;
+  camera.lookAt(midX, 2.0, 0);
+  shake *= 0.82;
 
-  ctx.restore();
+  renderer.render(scene, camera);
 }
 
-// Keyboard Controls
-const keyMap = {
-  ArrowLeft: 'left', a: 'left', A: 'left',
-  ArrowRight: 'right', d: 'right', D: 'right',
-  ArrowUp: 'up', w: 'up', W: 'up',
-  ArrowDown: 'down', s: 'down', S: 'down',
-  j: 'punch', J: 'punch',
-  k: 'kick', K: 'kick',
-  l: 'block', L: 'block'
-};
+// Controls binding
+document.querySelectorAll('.dp-btn').forEach(el => {
+  const k = el.dataset.k;
+  const on = e => { e.preventDefault(); input[k] = true; el.classList.add('act'); };
+  const off = e => { e.preventDefault(); input[k] = false; el.classList.remove('act'); };
+  el.addEventListener('touchstart', on); el.addEventListener('touchend', off);
+  el.addEventListener('mousedown', on); el.addEventListener('mouseup', off); el.addEventListener('mouseleave', off);
+});
+
+document.querySelectorAll('.abtn').forEach(el => {
+  const k = el.dataset.k;
+  const on = e => {
+    e.preventDefault(); el.classList.add('act');
+    if (k === 'block') input.block = true;
+    else if (running) doMove(pObj, k, true);
+  };
+  const off = e => {
+    e.preventDefault(); el.classList.remove('act');
+    if (k === 'block') input.block = false;
+  };
+  el.addEventListener('touchstart', on); el.addEventListener('touchend', off);
+  el.addEventListener('mousedown', on); el.addEventListener('mouseup', off); el.addEventListener('mouseleave', off);
+});
+
 window.addEventListener('keydown', e => {
-  if (keyMap[e.key]) {
-    if ((e.key === 'j' || e.key === 'J' || e.key === 'k' || e.key === 'K') && e.repeat) return;
-    keys[keyMap[e.key]] = true;
+  if (e.key === 'a' || e.key === 'ArrowLeft') input.left = true;
+  if (e.key === 'd' || e.key === 'ArrowRight') input.right = true;
+  if (e.key === 'w' || e.key === 'ArrowUp') input.up = true;
+  if (e.key === 's' || e.key === 'ArrowDown') input.down = true;
+  if (e.key === 'l' || e.key === 'L') input.block = true;
+  if (!e.repeat && running) {
+    if (e.key === 'j' || e.key === 'J') doMove(pObj, 'punch', true);
+    if (e.key === 'k' || e.key === 'K') doMove(pObj, 'kick', true);
+    if (e.key === 'u' || e.key === 'U') doMove(pObj, 'upper', true);
+    if (e.key === 'i' || e.key === 'I') doMove(pObj, 'fly', true);
   }
 });
 window.addEventListener('keyup', e => {
-  if (keyMap[e.key]) keys[keyMap[e.key]] = false;
-});
-
-// Touch / Mouse Buttons
-document.querySelectorAll('.cbtn').forEach(btn => {
-  const k = btn.dataset.key;
-  const down = e => { e.preventDefault(); keys[k] = true; btn.classList.add('active'); };
-  const up = e => { e.preventDefault(); keys[k] = false; btn.classList.remove('active'); };
-  btn.addEventListener('touchstart', down);
-  btn.addEventListener('touchend', up);
-  btn.addEventListener('touchcancel', up);
-  btn.addEventListener('mousedown', down);
-  btn.addEventListener('mouseup', up);
-  btn.addEventListener('mouseleave', up);
+  if (e.key === 'a' || e.key === 'ArrowLeft') input.left = false;
+  if (e.key === 'd' || e.key === 'ArrowRight') input.right = false;
+  if (e.key === 'w' || e.key === 'ArrowUp') input.up = false;
+  if (e.key === 's' || e.key === 'ArrowDown') input.down = false;
+  if (e.key === 'l' || e.key === 'L') input.block = false;
 });
 
 document.getElementById('playBtn').addEventListener('click', () => {
   const mode = document.getElementById('playBtn').dataset.mode;
-  resetRound(mode === 'next');
+  resetFight(mode === 'next');
   running = true;
   document.getElementById('overlay').style.display = 'none';
 });
 
-loop();
+init3D();
+resetFight(false);
+loop(0);
 </script>
 </body>
 </html>
