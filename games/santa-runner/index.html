@@ -76,7 +76,7 @@
   </div>
   <div class="hud-group">
     <div class="pill" style="border-color:#22c55e;">⭐ <span id="best">0</span></div>
-    <button class="icon-btn" id="musicBtn" title="Toggle Piano Music">🎵 OFF</button>
+    <button class="icon-btn on" id="musicBtn" title="Toggle Piano Music">🔊 ON</button>
     <button class="icon-btn pause-btn" id="pauseBtn" title="Pause Game">⏸</button>
   </div>
 </div>
@@ -105,7 +105,6 @@
 <script>
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
-// Soft low-pass filter so sound is warm and never harsh
 const masterFilter = audioCtx.createBiquadFilter();
 masterFilter.type = 'lowpass';
 masterFilter.frequency.value = 1400;
@@ -128,23 +127,33 @@ function playSoftSfx(f1, f2, dur, vol = 0.08) {
   } catch (e) {}
 }
 
-// Warm Electric-Piano Jingle Bells Instrumental
-let musicTimer = null, musicOn = false, noteIdx = 0;
+// Complete Jingle Bells Chorus (Smooth Electric Piano)
+let musicTimer = null, musicOn = true, musicPlaying = false, noteIdx = 0;
 const JINGLE = [
-  [659.25,260],[659.25,260],[659.25,520],
-  [659.25,260],[659.25,260],[659.25,520],
-  [659.25,260],[783.99,260],[523.25,360],[587.33,180],[659.25,740],
-  [698.46,260],[698.46,260],[698.46,360],[698.46,180],
-  [698.46,260],[659.25,260],[659.25,260],[659.25,180],[659.25,180],
-  [659.25,260],[587.33,260],[587.33,260],[659.25,260],[587.33,520],[783.99,520],[0,320]
+  // "Jingle bells, jingle bells, jingle all the way"
+  [659.25,240],[659.25,240],[659.25,480],
+  [659.25,240],[659.25,240],[659.25,480],
+  [659.25,240],[783.99,240],[523.25,350],[587.33,130],[659.25,900],
+  // "Oh what fun it is to ride in a one-horse open sleigh, hey!"
+  [698.46,240],[698.46,240],[698.46,350],[698.46,130],
+  [698.46,240],[659.25,240],[659.25,240],[659.25,120],[659.25,120],
+  [659.25,240],[587.33,240],[587.33,240],[659.25,240],[587.33,480],[783.99,480],
+  // "Jingle bells, jingle bells, jingle all the way"
+  [659.25,240],[659.25,240],[659.25,480],
+  [659.25,240],[659.25,240],[659.25,480],
+  [659.25,240],[783.99,240],[523.25,350],[587.33,130],[659.25,900],
+  // "Oh what fun it is to ride in a one-horse open sleigh!"
+  [698.46,240],[698.46,240],[698.46,350],[698.46,130],
+  [698.46,240],[659.25,240],[659.25,240],[659.25,120],[659.25,120],
+  [783.99,240],[783.99,240],[698.46,240],[587.33,240],[523.25,920],
+  [0,380]
 ];
 
 function playPianoNote(freq, durMs) {
-  if (!freq || !musicOn) return;
+  if (!freq || !musicOn || !musicPlaying) return;
   try {
     const now = audioCtx.currentTime;
     const dur = durMs / 1000;
-    // Fundamental sine + gentle octave harmonic for warm piano tone
     const osc1 = audioCtx.createOscillator();
     const osc2 = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
@@ -172,19 +181,40 @@ function playPianoNote(freq, durMs) {
 }
 
 function stepMusic() {
-  if (!musicOn) return;
+  if (!musicOn || !musicPlaying) return;
   const [f, d] = JINGLE[noteIdx];
-  if (!paused) playPianoNote(f, d);
+  if (!paused && running) playPianoNote(f, d);
   noteIdx = (noteIdx + 1) % JINGLE.length;
   musicTimer = setTimeout(stepMusic, d);
+}
+
+function startMusic() {
+  stopMusic();
+  if (!musicOn) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  musicPlaying = true;
+  noteIdx = 0;
+  stepMusic();
+}
+
+function stopMusic() {
+  musicPlaying = false;
+  clearTimeout(musicTimer);
 }
 
 document.getElementById('musicBtn').addEventListener('click', () => {
   if (audioCtx.state === 'suspended') audioCtx.resume();
   musicOn = !musicOn;
   const btn = document.getElementById('musicBtn');
-  if (musicOn) { btn.textContent = '🔊 ON'; btn.classList.add('on'); stepMusic(); }
-  else { clearTimeout(musicTimer); btn.textContent = '🎵 OFF'; btn.classList.remove('on'); }
+  if (musicOn) {
+    btn.textContent = '🔊 ON';
+    btn.classList.add('on');
+    if (running && !paused) startMusic();
+  } else {
+    stopMusic();
+    btn.textContent = '🎵 OFF';
+    btn.classList.remove('on');
+  }
 });
 
 let scene, camera, renderer, playerGroup, santaGroup, horses = [];
@@ -196,7 +226,7 @@ let py = 0, vy = 0, grounded = true, duckTimer = 0;
 let speed = 0.5, score = 0, coins = 0, giftsDelivered = 0;
 let running = false, paused = false;
 let spawnTimer = 0, coinTimer = 0, giftTimer = 0, rampTimer = 0;
-let nextRampAt = 1150; // Rare spawn like Subway Surfers
+let nextRampAt = 1150;
 let skyBoostTimer = 0;
 let best = Number(localStorage.getItem('santaRunnerBest') || 0);
 document.getElementById('best').textContent = best;
@@ -250,7 +280,7 @@ function buildReindeer(offsetX, offsetZ) {
   return { group: h, legs };
 }
 
-function buildDecoratedTree() {
+function buildDecoratedTree(scale = 1) {
   const g = new THREE.Group();
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 1.6, 8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
   trunk.position.y = 0.8; g.add(trunk);
@@ -281,13 +311,62 @@ function buildDecoratedTree() {
     g.add(box);
   });
 
+  g.scale.set(scale, scale, scale);
   return { group: g, star };
+}
+
+function buildHouse(idx) {
+  const hg = new THREE.Group();
+  const wallColors = [0x991b1b, 0x7c2d12, 0x1e3a8a, 0x854d0e, 0x4c1d95];
+  const color = wallColors[Math.floor(Math.random() * wallColors.length)];
+  const hScale = 0.85 + Math.random() * 0.65;
+  const house = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.6, 3.0), new THREE.MeshStandardMaterial({ color }));
+  house.position.y = 1.3;
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.7, 4), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+  roof.rotation.y = Math.PI / 4; roof.position.y = 3.4;
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+  win.position.set(idx === 0 ? 1.52 : -1.52, 1.4, 0);
+  win.rotation.y = idx === 0 ? Math.PI / 2 : -Math.PI / 2;
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 1.1), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
+  door.position.set(idx === 0 ? 1.52 : -1.52, 0.55, 0.85);
+  door.rotation.y = idx === 0 ? Math.PI / 2 : -Math.PI / 2;
+  hg.add(house, roof, win, door);
+  hg.scale.set(hScale, hScale, hScale);
+  return hg;
+}
+
+// Kids playing / small party scene with campfire & festive lights
+function buildPartyKids() {
+  const g = new THREE.Group();
+  const kids = [];
+  const fire = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.9, 7), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+  fire.position.y = 0.45;
+  const fireGlow = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.45 }));
+  fireGlow.position.y = 0.4;
+  g.add(fire, fireGlow);
+
+  const jacketColors = [0xef4444, 0x3b82f6, 0x22c55e, 0xfacc15, 0xf472b6];
+  for (let i = 0; i < 4; i++) {
+    const kid = new THREE.Group();
+    const ang = (i / 4) * Math.PI * 2;
+    const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.65, 8), new THREE.MeshStandardMaterial({ color: jacketColors[(i + Math.floor(Math.random() * 5)) % 5] }));
+    coat.position.y = 0.45;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshStandardMaterial({ color: 0xfdba74 }));
+    head.position.y = 0.92;
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.28, 7), new THREE.MeshBasicMaterial({ color: jacketColors[(i + 2) % 5] }));
+    cap.position.y = 1.15;
+    kid.add(coat, head, cap);
+    kid.position.set(Math.cos(ang) * 1.4, 0, Math.sin(ang) * 1.4);
+    g.add(kid);
+    kids.push(kid);
+  }
+  return { group: g, kids, fireGlow };
 }
 
 function init() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x050d21);
-  scene.fog = new THREE.Fog(0x050d21, 30, 125);
+  scene.fog = new THREE.Fog(0x050d21, 32, 130);
 
   camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 200);
   camera.position.set(0, 5.4, 9.8);
@@ -310,12 +389,12 @@ function init() {
 
   // Twinkling Stars
   const starGeo = new THREE.BufferGeometry();
-  const starCount = 320;
+  const starCount = 340;
   const starPos = new Float32Array(starCount * 3);
   for (let i = 0; i < starCount; i++) {
-    starPos[i * 3] = (Math.random() - 0.5) * 160;
-    starPos[i * 3 + 1] = 10 + Math.random() * 44;
-    starPos[i * 3 + 2] = -20 - Math.random() * 115;
+    starPos[i * 3] = (Math.random() - 0.5) * 180;
+    starPos[i * 3 + 1] = 10 + Math.random() * 46;
+    starPos[i * 3 + 2] = -20 - Math.random() * 120;
   }
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
   starsMesh = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.72, transparent: true, opacity: 0.9 }));
@@ -323,25 +402,25 @@ function init() {
 
   // Falling Snow
   const snowGeo = new THREE.BufferGeometry();
-  const snowCount = 340;
+  const snowCount = 360;
   const snowPos = new Float32Array(snowCount * 3);
   for (let i = 0; i < snowCount; i++) {
-    snowPos[i * 3] = (Math.random() - 0.5) * 44;
+    snowPos[i * 3] = (Math.random() - 0.5) * 56;
     snowPos[i * 3 + 1] = Math.random() * 26;
-    snowPos[i * 3 + 2] = 12 - Math.random() * 75;
+    snowPos[i * 3 + 2] = 12 - Math.random() * 80;
   }
   snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
   snowParticles = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.24, transparent: true, opacity: 0.85 }));
   scene.add(snowParticles);
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 260), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.9 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 280), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.9 }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.05, -70); scene.add(ground);
 
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 260), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 }));
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 280), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 }));
   road.rotation.x = -Math.PI / 2; road.position.set(0, 0, -70); scene.add(road);
 
   [-4.6, 4.6].forEach(x => {
-    const border = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 260), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+    const border = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 280), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
     border.position.set(x, 0.08, -70); scene.add(border);
   });
 
@@ -352,27 +431,32 @@ function init() {
     });
   }
 
-  for (let z = 10; z > -160; z -= 14) {
-    [-7.8, 7.8].forEach((sideX, idx) => {
-      let item;
-      if (Math.random() < 0.65) {
-        const tObj = buildDecoratedTree();
-        item = tObj.group;
-        item.userData = { star: tObj.star };
-      } else {
-        const hg = new THREE.Group();
-        const house = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.4, 2.8), new THREE.MeshStandardMaterial({ color: 0x991b1b }));
-        house.position.y = 1.2;
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.6, 4), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
-        roof.rotation.y = Math.PI / 4; roof.position.y = 3.1;
-        const win = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.85), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-        win.position.set(idx === 0 ? 1.42 : -1.42, 1.3, 0);
-        win.rotation.y = idx === 0 ? Math.PI / 2 : -Math.PI / 2;
-        hg.add(house, roof, win);
-        item = hg;
-      }
-      item.position.set(sideX + (idx === 0 ? -Math.random() * 1.4 : Math.random() * 1.4), 0, z);
-      scene.add(item); props.push(item);
+  // Full Living World: 3 depth layers on both left & right sides (Houses, Trees, Party Kids)
+  const layerDistances = [8.2, 16.5, 26.5];
+  for (let z = 10; z > -160; z -= 13) {
+    layerDistances.forEach((dist, layerIdx) => {
+      [-1, 1].forEach((sideSign, idx) => {
+        const r = Math.random();
+        let item;
+        if (layerIdx === 0 && r < 0.22) {
+          const pObj = buildPartyKids();
+          item = pObj.group;
+          item.userData = { kids: pObj.kids, fireGlow: pObj.fireGlow };
+        } else if (r < 0.58) {
+          const tObj = buildDecoratedTree(0.9 + layerIdx * 0.22 + Math.random() * 0.25);
+          item = tObj.group;
+          item.userData = { star: tObj.star };
+        } else {
+          item = buildHouse(idx);
+        }
+        item.position.set(
+          sideSign * (dist + Math.random() * 3.8),
+          0,
+          z + (Math.random() - 0.5) * 6
+        );
+        scene.add(item);
+        props.push(item);
+      });
     });
   }
 
@@ -459,7 +543,6 @@ function spawnObstacle() {
   obstacles.push(group);
 }
 
-// Lengthy Red-Carpet Booster Slope decorated with golden borders & glowing stars
 function spawnRedCarpetSlope() {
   const laneIdx = Math.floor(Math.random() * 3);
   const ramp = new THREE.Group();
@@ -467,17 +550,14 @@ function spawnRedCarpetSlope() {
   const carpetMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.45, emissive: 0x7f1d1d, emissiveIntensity: 0.35 });
   const goldMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
 
-  // Long inclined red carpet
   const body = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.32, 12.5), carpetMat);
   ramp.add(body);
 
-  // Golden side trim
   [-1.22, 1.22].forEach(x => {
     const trim = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.36, 12.6), goldMat);
     trim.position.x = x; ramp.add(trim);
   });
 
-  // Glowing stars along the red carpet
   for (let z = -4.5; z <= 4.5; z += 2.25) {
     [-0.92, 0.92].forEach(x => {
       const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
@@ -489,7 +569,7 @@ function spawnRedCarpetSlope() {
     ramp.add(centerStar);
   }
 
-  ramp.rotation.x = 0.28; // Smooth upward slope
+  ramp.rotation.x = 0.28;
   ramp.position.set(lanes[laneIdx], 1.55, -110);
   scene.add(ramp);
   ramps.push(ramp);
@@ -557,10 +637,12 @@ function startGame() {
   document.getElementById('pauseBtn').textContent = '⏸';
   document.getElementById('overlay').style.display = 'none';
   document.getElementById('pauseOverlay').style.display = 'none';
+  startMusic();
 }
 
 function gameOver() {
   running = false; paused = false;
+  stopMusic();
   playSoftSfx(180, 55, 0.35, 0.14);
   if (score > best) {
     best = score;
@@ -579,7 +661,6 @@ function animate(t) {
   requestAnimationFrame(animate);
 
   if (running && !paused) {
-    // Twinkling stars & falling snow
     starsMesh.material.opacity = 0.65 + Math.sin(t * 0.004) * 0.32;
     const sp = snowParticles.geometry.attributes.position.array;
     for (let i = 0; i < sp.length; i += 3) {
@@ -588,15 +669,23 @@ function animate(t) {
     }
     snowParticles.geometry.attributes.position.needsUpdate = true;
 
-    props.forEach(p => {
+    props.forEach((p, idx) => {
       if (p.userData && p.userData.star) {
         p.userData.star.rotation.y += 0.04;
         const sc = 0.9 + Math.sin(t * 0.008) * 0.25;
         p.userData.star.scale.set(sc, sc, sc);
       }
+      if (p.userData && p.userData.kids) {
+        p.userData.kids.forEach((k, ki) => {
+          k.position.y = Math.abs(Math.sin(t * 0.008 + ki + idx)) * 0.32;
+        });
+        if (p.userData.fireGlow) {
+          const fs = 0.9 + Math.sin(t * 0.015 + idx) * 0.18;
+          p.userData.fireGlow.scale.set(fs, fs, fs);
+        }
+      }
     });
 
-    // Progressive difficulty: speed rises steadily over time
     const difficulty = Math.min(1, score / 3500);
     speed = 0.5 + difficulty * 0.85;
 
@@ -641,9 +730,8 @@ function animate(t) {
     camera.lookAt(playerGroup.position.x * 0.88, 1.5 + py * 0.8, -14);
 
     stripes.forEach(s => { s.position.z += speed; if (s.position.z > 14) s.position.z -= 168; });
-    props.forEach(p => { p.position.z += speed; if (p.position.z > 16) p.position.z -= 168; });
+    props.forEach(p => { p.position.z += speed; if (p.position.z > 18) p.position.z -= 170; });
 
-    // Obstacles spawn faster as difficulty climbs
     spawnTimer++;
     const spawnGap = Math.max(24, Math.round(62 - difficulty * 36));
     if (spawnTimer > spawnGap) { spawnObstacle(); spawnTimer = 0; }
@@ -651,7 +739,6 @@ function animate(t) {
     coinTimer++;
     if (coinTimer > (skyBoostTimer > 0 ? 22 : 48)) { spawnCoinLine(skyBoostTimer > 0); coinTimer = 0; }
 
-    // Rare Red-Carpet Slope spawn
     if (skyBoostTimer <= 0 && ramps.length === 0) {
       rampTimer++;
       if (rampTimer >= nextRampAt) {
