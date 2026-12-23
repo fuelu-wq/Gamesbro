@@ -52,6 +52,12 @@
     padding: 11px 32px; font-size: 15px; font-weight: 800; border: 2px solid #38bdf8;
     border-radius: 30px; background: transparent; color: #38bdf8; cursor: pointer; min-width: 190px;
   }
+  .btn-share {
+    padding: 11px 32px; font-size: 15px; font-weight: 800; border: 2px solid #22c55e;
+    border-radius: 30px; background: rgba(34, 197, 94, 0.16); color: #4ade80;
+    cursor: pointer; min-width: 190px; transition: transform 0.15s;
+  }
+  .btn-share:active { transform: scale(0.95); background: rgba(34, 197, 94, 0.35); }
   .btn-main:active, .btn-sec:active { transform: scale(0.95); }
   #mobileControls {
     position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 20;
@@ -87,6 +93,7 @@
   <div class="stats" id="ovStats" style="display:none;"></div>
   <p>Left/Right to switch lanes, <b>▲ Jump</b> small gift barriers, <b>▼ Duck</b> under candy gates.<br>Catch the rare <b>Red-Carpet Star Slope</b> to soar above the village with zero barriers and tons of coins!</p>
   <button class="btn-main" id="playBtn">PLAY</button>
+  <button class="btn-share" id="shareBtn" style="display:none;">📤 SHARE SCORE</button>
 </div>
 
 <div id="pauseOverlay">
@@ -635,6 +642,7 @@ function startGame() {
   document.getElementById('coins').textContent = '0';
   document.getElementById('gifts').textContent = '0';
   document.getElementById('pauseBtn').textContent = '⏸';
+  document.getElementById('shareBtn').style.display = 'none';
   document.getElementById('overlay').style.display = 'none';
   document.getElementById('pauseOverlay').style.display = 'none';
   startMusic();
@@ -654,6 +662,7 @@ function gameOver() {
   st.textContent = `Score: ${score}  |  Coins: ${coins}  |  Gifts: ${giftsDelivered}`;
   st.style.display = 'block';
   document.getElementById('playBtn').textContent = 'PLAY AGAIN';
+  document.getElementById('shareBtn').style.display = 'inline-block';
   document.getElementById('overlay').style.display = 'flex';
 }
 
@@ -806,6 +815,102 @@ function animate(t) {
   renderer.render(scene, camera);
 }
 
+async function shareScoreCard() {
+  const c = document.createElement('canvas');
+  c.width = 720; c.height = 960;
+  const ctx = c.getContext('2d');
+
+  // Background gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, 960);
+  grad.addColorStop(0, '#071024');
+  grad.addColorStop(1, '#1e3a8a');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 720, 960);
+
+  // White Moon & Stars
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(580, 140, 56, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.beginPath(); ctx.arc(580, 140, 78, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  [[90,100],[180,70],[320,120],[430,85],[130,210],[650,240],[260,180]].forEach(([x,y]) => {
+    ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+  });
+
+  // Card Border
+  ctx.strokeStyle = '#facc15'; ctx.lineWidth = 8;
+  ctx.strokeRect(28, 28, 664, 904);
+
+  // Brand Name
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 30px "Segoe UI", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('🎮 KHELBAZAAR', 360, 108);
+
+  // Santa Emoji Logo
+  ctx.font = '120px Arial';
+  ctx.fillText('🎅', 360, 310);
+
+  // Game Title
+  ctx.fillStyle = '#facc15';
+  ctx.font = '900 54px "Segoe UI", Arial, sans-serif';
+  ctx.fillText('SANTA RUNNER 3D', 360, 410);
+
+  // Score Box
+  ctx.fillStyle = 'rgba(8, 16, 36, 0.78)';
+  ctx.fillRect(90, 470, 540, 260);
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+  ctx.strokeRect(90, 470, 540, 260);
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = 'bold 26px "Segoe UI", Arial, sans-serif';
+  ctx.fillText('MY SCORE', 360, 526);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 76px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(String(score), 360, 610);
+
+  ctx.fillStyle = '#facc15';
+  ctx.font = 'bold 28px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(`🪙 ${coins} Coins   |   🎁 ${giftsDelivered} Gifts`, 360, 665);
+
+  ctx.fillStyle = '#4ade80';
+  ctx.font = 'bold 26px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(`⭐ HIGH SCORE: ${best}`, 360, 710);
+
+  // Call to Action Footer
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 30px "Segoe UI", Arial, sans-serif';
+  ctx.fillText('Can you beat my score? 🏁', 360, 815);
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = '22px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(window.location.href, 360, 865, 620);
+
+  const shareText = `🎅 I scored ${score} in Santa Runner 3D (Best: ${best})! Can you beat me? Play now: ${window.location.href}`;
+
+  c.toBlob(async (blob) => {
+    const file = new File([blob], 'santa-runner-score.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: 'Santa Runner 3D — KhelBazaar', text: shareText });
+        return;
+      } catch (e) {}
+    }
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Santa Runner 3D — KhelBazaar', text: shareText, url: window.location.href });
+        return;
+      } catch (e) {}
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'santa-runner-score.png';
+    a.click();
+    try { await navigator.clipboard.writeText(shareText); } catch (e) {}
+    alert('Score card downloaded & link copied! Share it on WhatsApp or Instagram.');
+  }, 'image/png');
+}
+
 window.addEventListener('keydown', e => {
   if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { togglePause(); return; }
   if (e.key === 'ArrowLeft' || e.key === 'a') doAction('left');
@@ -827,6 +932,7 @@ window.addEventListener('touchend', e => {
 }, { passive: true });
 
 document.getElementById('playBtn').addEventListener('click', startGame);
+document.getElementById('shareBtn').addEventListener('click', shareScoreCard);
 document.getElementById('pauseBtn').addEventListener('click', togglePause);
 document.getElementById('resumeBtn').addEventListener('click', togglePause);
 document.getElementById('restartBtn').addEventListener('click', startGame);
