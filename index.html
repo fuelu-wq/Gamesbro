@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ReflexHub — Free 3D & Arcade Games</title>
+<title>JugaadPlay — Free 3D & Arcade Games</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
   :root {
@@ -115,7 +115,7 @@
 
 <header>
   <div class="nav-inner">
-    <a href="./" class="logo">⚡ REFLEXHUB</a>
+    <a href="./" class="logo">⚡ JUGAADPLAY</a>
     <div class="search-box">
       <span>🔍</span>
       <input type="text" id="searchInput" placeholder="Search games..." autocomplete="off">
@@ -125,8 +125,8 @@
 
 <main>
   <section class="hero">
-    <h1>Welcome to ReflexHub</h1>
-    <p>5-minute daily brain & reflex games. No download needed—seedha browser mein khelo aur roz apna high score beat karo!</p>
+    <h1>Welcome to JugaadPlay</h1>
+    <p>5-minute daily brain &amp; reflex games. No download needed—play straight in your browser and beat your high score every day.</p>
   </section>
 
   <div class="cats" id="cats">
@@ -145,24 +145,19 @@
 </main>
 
 <footer>
-  Play free browser games anytime. Add this page to your Home Screen for quick daily play!
+  Play free browser games anytime. Add this page to your Home Screen for quick daily play.
 </footer>
 
 <script>
-  // =======================================================
-  // ABHI KHALI HAI! NAYA GAME DALNE PAR YAHA ADD KARNA 👇
-  // Example:
-  // {
-  //   title: "Santa Runner 3D",
-  //   url: "games/santa-runner/index.html",
-  //   cat: "3D",
-  //   tag: "NEW",
-  //   icon: "🎅",
-  //   bg: "linear-gradient(135deg, #ef4444, #b91c1c)"
-  // }
-  // =======================================================
   const GAMES = [
-    
+    {
+      title: "Santa Runner 3D",
+      url: "games/santa-runner/index.html",
+      cat: "3D",
+      tag: "NEW",
+      icon: "🎅",
+      bg: "linear-gradient(135deg, #ef4444, #1e3a8a)"
+    }
   ];
 
   let activeCat = "All";
@@ -181,12 +176,12 @@
     countEl.textContent = `${filtered.length} game${filtered.length === 1 ? "" : "s"}`;
 
     if (GAMES.length === 0) {
-      grid.innerHTML = `<div class="empty">Abhi koi game add nahi hua hai.<br>Naye games jald aa rahe hain!</div>`;
+      grid.innerHTML = `<div class="empty">No games added yet. New games coming soon!</div>`;
       return;
     }
 
     if (filtered.length === 0) {
-      grid.innerHTML = `<div class="empty">Koi game nahi mila "${searchQuery}" ke liye.</div>`;
+      grid.innerHTML = `<div class="empty">No games found for "${searchQuery}".</div>`;
       return;
     }
 
