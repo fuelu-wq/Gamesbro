@@ -79,7 +79,7 @@
 <div id="overlay">
   <h1 id="ovTitle">🎅 SANTA RUNNER 3D</h1>
   <div class="stats" id="ovStats" style="display:none;"></div>
-  <p>Left/Right to switch lanes, <b>▲ Jump</b> small gift barriers, <b>▼ Duck</b> under candy gates.<br>Collect colorful <b>🎁 Gifts</b> and catch the rare <b>Red-Carpet Star Slope</b> to soar above the village!</p>
+  <p>Left/Right to switch lanes, <b>▲ Jump</b> wooden log barriers, <b>▼ Duck</b> under candy gates.<br>Collect colorful <b>🎁 Gifts</b> and catch the rare <b>Red-Carpet Star Slope</b> to soar above the village!</p>
   <button class="btn-main" id="playBtn">PLAY</button>
 </div>
 
@@ -196,6 +196,7 @@ function updateCameraProjection() {
 
 // Shared Materials for fast mobile rendering
 const matBrown = new THREE.MeshLambertMaterial({ color: 0x8b4513 });
+const matDarkWood = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
 const matGreen1 = new THREE.MeshLambertMaterial({ color: 0x15803d });
 const matGreen2 = new THREE.MeshLambertMaterial({ color: 0x166534 });
 const matSnow = new THREE.MeshLambertMaterial({ color: 0xf1f5f9 });
@@ -204,10 +205,11 @@ const matGold = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
 const matYellow = new THREE.MeshBasicMaterial({ color: 0xfef08a });
 const matWin = new THREE.MeshBasicMaterial({ color: 0xfef08a });
 
-// Colorful gift box geometry & materials
-const giftBoxGeo = new THREE.BoxGeometry(0.7, 0.7, 0.7);
-const giftRibbonGeo1 = new THREE.BoxGeometry(0.74, 0.74, 0.16);
-const giftRibbonGeo2 = new THREE.BoxGeometry(0.16, 0.74, 0.74);
+// Colorful gift box geometry & clear golden ribbon + bow
+const giftBoxGeo = new THREE.BoxGeometry(0.76, 0.76, 0.76);
+const giftRibbonZ = new THREE.BoxGeometry(0.18, 0.84, 0.84);
+const giftRibbonX = new THREE.BoxGeometry(0.84, 0.84, 0.18);
+const giftBowGeo = new THREE.BoxGeometry(0.26, 0.16, 0.16);
 const giftMats = [
   new THREE.MeshLambertMaterial({ color: 0xef4444 }), // Red
   new THREE.MeshLambertMaterial({ color: 0x22c55e }), // Green
@@ -221,9 +223,14 @@ function createColorfulGift() {
   const g = new THREE.Group();
   const boxMat = giftMats[Math.floor(Math.random() * giftMats.length)];
   const box = new THREE.Mesh(giftBoxGeo, boxMat);
-  const r1 = new THREE.Mesh(giftRibbonGeo1, matGold);
-  const r2 = new THREE.Mesh(giftRibbonGeo2, matGold);
-  g.add(box, r1, r2);
+  const rZ = new THREE.Mesh(giftRibbonZ, matGold);
+  const rX = new THREE.Mesh(giftRibbonX, matGold);
+  // Top bow loops
+  const bow1 = new THREE.Mesh(giftBowGeo, matYellow);
+  bow1.position.set(-0.14, 0.46, 0); bow1.rotation.z = 0.35;
+  const bow2 = new THREE.Mesh(giftBowGeo, matYellow);
+  bow2.position.set(0.14, 0.46, 0); bow2.rotation.z = -0.35;
+  g.add(box, rZ, rX, bow1, bow2);
   return g;
 }
 
@@ -409,11 +416,17 @@ function spawnObstacle() {
   group.userData = { type };
 
   if (type === 'low') {
-    const base = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.85, 0.55), matRed);
-    base.position.y = 0.42;
-    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.88, 0.6), matGold);
-    ribbon.position.y = 0.44;
-    group.add(base, ribbon);
+    // Distinct Wooden Snow Log / Fence Barrier (easy to tell apart from gifts!)
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 2.2, 8), matDarkWood);
+    log.rotation.z = Math.PI / 2;
+    log.position.y = 0.62;
+    const snowTop = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.16, 0.32), matSnow);
+    snowTop.position.y = 0.88;
+    const postL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.82, 0.22), matDarkWood);
+    postL.position.set(-0.92, 0.41, 0);
+    const postR = postL.clone();
+    postR.position.x = 0.92;
+    group.add(log, snowTop, postL, postR);
   } else if (type === 'high') {
     const mat = new THREE.MeshLambertMaterial({ color: 0xf43f5e });
     const lPost = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.2, 0.22), mat); lPost.position.set(-1.05, 1.6, 0);
