@@ -18,7 +18,6 @@
     padding: 5px 11px; border-radius: 20px; display: flex; align-items: center; gap: 4px;
   }
   .gift-pill { border-color: #f43f5e; color: #fda4af; }
-  .coin-pill { border-color: #facc15; color: #facc15; }
   .icon-btn {
     background: rgba(8, 16, 36, 0.85); border: 2px solid #facc15; color: #facc15;
     padding: 5px 11px; border-radius: 20px; font-size: 13px; font-weight: 800; cursor: pointer;
@@ -67,7 +66,6 @@
 <div id="hud">
   <div class="hud-group">
     <div class="pill">🏁 <span id="score">0</span></div>
-    <div class="pill coin-pill">🪙 <span id="coins">0</span></div>
     <div class="pill gift-pill">🎁 <span id="gifts">0</span></div>
   </div>
   <div class="hud-group">
@@ -81,7 +79,7 @@
 <div id="overlay">
   <h1 id="ovTitle">🎅 SANTA RUNNER 3D</h1>
   <div class="stats" id="ovStats" style="display:none;"></div>
-  <p>Left/Right to switch lanes, <b>▲ Jump</b> small gift barriers, <b>▼ Duck</b> under candy gates.<br>Catch the rare <b>Red-Carpet Star Slope</b> to soar above the village with zero barriers and tons of coins!</p>
+  <p>Left/Right to switch lanes, <b>▲ Jump</b> small gift barriers, <b>▼ Duck</b> under candy gates.<br>Collect colorful <b>🎁 Gifts</b> and catch the rare <b>Red-Carpet Star Slope</b> to soar above the village!</p>
   <button class="btn-main" id="playBtn">PLAY</button>
 </div>
 
@@ -172,12 +170,12 @@ document.getElementById('musicBtn').addEventListener('click', () => {
 
 let scene, camera, renderer, playerGroup, santaGroup, horses = [];
 let snowParticles, starsMesh;
-let stripes = [], props = [], obstacles = [], coinsArr = [], giftDrops = [], ramps = [];
+let stripes = [], props = [], obstacles = [], giftCollectArr = [], giftDrops = [], ramps = [];
 const lanes = [-2.6, 0, 2.6];
 let currentLane = 1, py = 0, vy = 0, grounded = true, duckTimer = 0;
-let speed = 0.5, score = 0, coins = 0, giftsDelivered = 0;
+let speed = 0.5, score = 0, giftsCollected = 0;
 let running = false, paused = false;
-let spawnTimer = 0, coinTimer = 0, giftTimer = 0, rampTimer = 0;
+let spawnTimer = 0, giftCollectTimer = 0, giftTimer = 0, rampTimer = 0;
 let nextRampAt = 1150, skyBoostTimer = 0;
 let best = Number(localStorage.getItem('santaRunnerBest') || 0);
 document.getElementById('best').textContent = best;
@@ -205,8 +203,29 @@ const matRed = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
 const matGold = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
 const matYellow = new THREE.MeshBasicMaterial({ color: 0xfef08a });
 const matWin = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-const coinGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.12, 8);
-const coinMat = new THREE.MeshLambertMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.35 });
+
+// Colorful gift box geometry & materials
+const giftBoxGeo = new THREE.BoxGeometry(0.7, 0.7, 0.7);
+const giftRibbonGeo1 = new THREE.BoxGeometry(0.74, 0.74, 0.16);
+const giftRibbonGeo2 = new THREE.BoxGeometry(0.16, 0.74, 0.74);
+const giftMats = [
+  new THREE.MeshLambertMaterial({ color: 0xef4444 }), // Red
+  new THREE.MeshLambertMaterial({ color: 0x22c55e }), // Green
+  new THREE.MeshLambertMaterial({ color: 0x3b82f6 }), // Blue
+  new THREE.MeshLambertMaterial({ color: 0xf472b6 }), // Pink
+  new THREE.MeshLambertMaterial({ color: 0xa855f7 }), // Purple
+  new THREE.MeshLambertMaterial({ color: 0xf97316 })  // Orange
+];
+
+function createColorfulGift() {
+  const g = new THREE.Group();
+  const boxMat = giftMats[Math.floor(Math.random() * giftMats.length)];
+  const box = new THREE.Mesh(giftBoxGeo, boxMat);
+  const r1 = new THREE.Mesh(giftRibbonGeo1, matGold);
+  const r2 = new THREE.Mesh(giftRibbonGeo2, matGold);
+  g.add(box, r1, r2);
+  return g;
+}
 
 function buildReindeer(offsetX, offsetZ) {
   const h = new THREE.Group();
@@ -270,7 +289,6 @@ function init() {
   camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 140);
   camera.position.set(0, 5.4, 9.8);
 
-  // Disabled antialias & locked pixelRatio = 1 for silky-smooth mobile FPS
   renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1);
   document.body.appendChild(renderer.domElement);
@@ -281,11 +299,9 @@ function init() {
   moonLight.position.set(12, 28, -20);
   scene.add(moonLight);
 
-  // White Moon
   const moon = new THREE.Mesh(new THREE.SphereGeometry(5.0, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
   moon.position.set(16, 26, -85); scene.add(moon);
 
-  // Lightweight Stars
   const starGeo = new THREE.BufferGeometry();
   const starPos = new Float32Array(110 * 3);
   for (let i = 0; i < 110; i++) {
@@ -297,7 +313,6 @@ function init() {
   starsMesh = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.85 }));
   scene.add(starsMesh);
 
-  // Lightweight Falling Snow (120 flakes)
   const snowGeo = new THREE.BufferGeometry();
   const snowPos = new Float32Array(120 * 3);
   for (let i = 0; i < 120; i++) {
@@ -327,7 +342,6 @@ function init() {
     });
   }
 
-  // Optimized 2-layer village (rich look, half the GPU cost)
   for (let z = 8; z > -125; z -= 18) {
     [8.2, 16.5].forEach((dist, layerIdx) => {
       [-1, 1].forEach((sideSign, idx) => {
@@ -345,7 +359,6 @@ function init() {
     });
   }
 
-  // Santa Sleigh + 4 Horses
   playerGroup = new THREE.Group();
   const sleighBase = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.42, 1.7), matRed);
   sleighBase.position.set(0, 0.56, 0.85);
@@ -440,26 +453,26 @@ function spawnRedCarpetSlope() {
   ramps.push(ramp);
 }
 
-function spawnCoinLine(elevated = false) {
+function spawnGiftLine(elevated = false) {
   const laneIdx = Math.floor(Math.random() * 3);
   for (let i = 0; i < (elevated ? 5 : 4); i++) {
-    const c = new THREE.Mesh(coinGeo, coinMat);
-    c.rotation.z = Math.PI / 2;
-    c.position.set(lanes[laneIdx], elevated ? 6.6 : 1.15, -88 - i * 3.0);
-    scene.add(c);
-    coinsArr.push(c);
+    const g = createColorfulGift();
+    g.position.set(lanes[laneIdx], elevated ? 6.6 : 1.05, -88 - i * 3.2);
+    scene.add(g);
+    giftCollectArr.push(g);
   }
 }
 
 function throwGift() {
   const side = Math.random() < 0.5 ? -1 : 1;
-  const g = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.48), matGold);
+  const g = createColorfulGift();
+  g.scale.set(0.68, 0.68, 0.68);
   g.position.set(playerGroup.position.x, playerGroup.position.y + 1.5, playerGroup.position.z + 0.5);
   g.userData = { vx: side * 0.3, vy: 0.24, vz: -0.22, life: 42 };
   scene.add(g);
   giftDrops.push(g);
-  giftsDelivered++; score += 15;
-  document.getElementById('gifts').textContent = giftsDelivered;
+  giftsCollected++; score += 15;
+  document.getElementById('gifts').textContent = giftsCollected;
 }
 
 function doAction(dir) {
@@ -485,15 +498,14 @@ function togglePause() {
 }
 
 function startGame() {
-  [...obstacles, ...coinsArr, ...giftDrops, ...ramps].forEach(o => scene.remove(o));
-  obstacles = []; coinsArr = []; giftDrops = []; ramps = [];
+  [...obstacles, ...giftCollectArr, ...giftDrops, ...ramps].forEach(o => scene.remove(o));
+  obstacles = []; giftCollectArr = []; giftDrops = []; ramps = [];
   currentLane = 1; py = 0; vy = 0; grounded = true; duckTimer = 0;
-  speed = 0.5; score = 0; coins = 0; giftsDelivered = 0;
-  spawnTimer = 0; coinTimer = 0; giftTimer = 0; rampTimer = 0;
+  speed = 0.5; score = 0; giftsCollected = 0;
+  spawnTimer = 0; giftCollectTimer = 0; giftTimer = 0; rampTimer = 0;
   nextRampAt = 1150 + Math.floor(Math.random() * 350);
   skyBoostTimer = 0; running = true; paused = false;
   document.getElementById('score').textContent = '0';
-  document.getElementById('coins').textContent = '0';
   document.getElementById('gifts').textContent = '0';
   document.getElementById('pauseBtn').textContent = '⏸';
   document.getElementById('overlay').style.display = 'none';
@@ -512,7 +524,7 @@ function gameOver() {
   }
   document.getElementById('ovTitle').textContent = 'HO HO... CRASH!';
   const st = document.getElementById('ovStats');
-  st.textContent = `Score: ${score}  |  Coins: ${coins}  |  Gifts: ${giftsDelivered}`;
+  st.textContent = `Score: ${score}  |  Gifts: ${giftsCollected}`;
   st.style.display = 'block';
   document.getElementById('playBtn').textContent = 'PLAY AGAIN';
   document.getElementById('overlay').style.display = 'flex';
@@ -570,8 +582,8 @@ function animate(t) {
 
     spawnTimer++;
     if (spawnTimer > Math.max(24, Math.round(62 - difficulty * 36))) { spawnObstacle(); spawnTimer = 0; }
-    coinTimer++;
-    if (coinTimer > (skyBoostTimer > 0 ? 22 : 48)) { spawnCoinLine(skyBoostTimer > 0); coinTimer = 0; }
+    giftCollectTimer++;
+    if (giftCollectTimer > (skyBoostTimer > 0 ? 22 : 48)) { spawnGiftLine(skyBoostTimer > 0); giftCollectTimer = 0; }
     if (skyBoostTimer <= 0 && ramps.length === 0) {
       if (++rampTimer >= nextRampAt) {
         spawnRedCarpetSlope(); rampTimer = 0;
@@ -600,15 +612,15 @@ function animate(t) {
       if (--g.userData.life <= 0) { scene.remove(g); giftDrops.splice(i, 1); }
     }
 
-    for (let i = coinsArr.length - 1; i >= 0; i--) {
-      const c = coinsArr[i]; c.position.z += speed; c.rotation.x += 0.08;
-      if (Math.abs(c.position.x - playerGroup.position.x) < 1.35 && Math.abs(c.position.z - playerGroup.position.z) < 1.5 && Math.abs(c.position.y - (py + 1.1)) < 2.2) {
-        scene.remove(c); coinsArr.splice(i, 1);
-        coins++; score += 10; document.getElementById('coins').textContent = coins;
+    for (let i = giftCollectArr.length - 1; i >= 0; i--) {
+      const g = giftCollectArr[i]; g.position.z += speed; g.rotation.y += 0.06;
+      if (Math.abs(g.position.x - playerGroup.position.x) < 1.35 && Math.abs(g.position.z - playerGroup.position.z) < 1.5 && Math.abs(g.position.y - (py + 1.1)) < 2.2) {
+        scene.remove(g); giftCollectArr.splice(i, 1);
+        giftsCollected++; score += 10; document.getElementById('gifts').textContent = giftsCollected;
         playSoftSfx(740, 1040, 0.07, 0.06);
         continue;
       }
-      if (c.position.z > 14) { scene.remove(c); coinsArr.splice(i, 1); }
+      if (g.position.z > 14) { scene.remove(g); giftCollectArr.splice(i, 1); }
     }
 
     for (let i = obstacles.length - 1; i >= 0; i--) {
